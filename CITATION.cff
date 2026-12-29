@@ -10,6 +10,7 @@ authors:
     orcid: "https://orcid.org/0009-0007-7953-1531"
 version: 1.0.0
 date-released: 2026-12-29
+doi: 10.5281/zenodo.25745551
 repository-code: "https://github.com/johnzfitch/shadow-tokens-proofs"
 license:
   - CC-BY-4.0
@@ -21,6 +22,7 @@ keywords:
   - "language model memory"
 preferred-citation:
   type: article
+  doi: 10.5281/zenodo.25745551
   title: "Shadow Tokens: Mathematical Proofs: The spectral symbol of the Eichler kernel"
   authors:
     - family-names: Fitch
