@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the paper."
+title: "Shadow Tokens: Mathematical Proofs: The spectral symbol of the Eichler kernel"
+type: software
+authors:
+  - family-names: Fitch
+    given-names: John Zachary
+    email: zack@internetuniverse.org
+    affiliation: "Independent Researcher"
+    orcid: "https://orcid.org/0009-0007-7953-1531"
+version: 1.0.0
+date-released: 2026-12-29
+repository-code: "https://github.com/johnzfitch/shadow-tokens-proofs"
+license:
+  - CC-BY-4.0
+keywords:
+  - "Eichler kernel"
+  - "spectral symbol"
+  - "total positivity"
+  - "convolution operator"
+  - "language model memory"
+preferred-citation:
+  type: article
+  title: "Shadow Tokens: Mathematical Proofs: The spectral symbol of the Eichler kernel"
+  authors:
+    - family-names: Fitch
+      given-names: John Zachary
+      affiliation: "Independent Researcher"
+      orcid: "https://orcid.org/0009-0007-7953-1531"
+  year: 2026
+  url: "https://github.com/johnzfitch/shadow-tokens-proofs"

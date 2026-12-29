@@ -1,0 +1,32 @@
+{
+  "title": "Shadow Tokens: Mathematical Proofs: The spectral symbol of the Eichler kernel",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "<p>Shadow tokens are a short record of the past sessions with a language model. The shadow token pipeline puts the sessions on a line by recency, projects this history onto the modes of a kernel, and reconstructs the past from the projections with a filter. We prove the six theorems behind the pipeline.</p><p>Theorems 1 to 5 are about its steps. A sum over the pieces of a step function gives the projection onto each mode exactly. For sessions spread like the Petersson measure, the Petersson weights are the canonical ones. The filter keeps mode 0 best, then mode 1, and so on, and combining sessions does not change this order. If only the first modes are kept, the smoothness of the shadow controls the error. This truncation leaves the recency-invariant mode as it is, and a spectral gap bounds the error outside that mode.</p><p>Theorem 6 is about the operator the pipeline uses, T<sub>PT</sub>, convolution by the Eichler kernel in log coordinates. On the whole line it is the unique operator that commutes with translations and has the symbol |Γ(k/2+iξ)|<sup>2</sup>/Γ(k). Up to the factor 2<sup>−k</sup> this is the dilation spectral density of the lowest-weight vector of weight k, and it is strictly decreasing. On the whole line we also have T<sub>PT</sub> = h(L<sub>k</sub>), where L<sub>k</sub> is the recency operator and Euler’s beta integral gives h. On a bounded history T<sub>PT</sub> is the compression of that operator, and it does not commute with L<sub>k</sub>. There the strict ordering of its eigenvalues comes from the strict total positivity of the kernel.</p><p>This record has the paper (PDF and LaTeX source). Lean 4 proofs of results of the paper are in the repository <a href=\"https://github.com/johnzfitch/lean-proofs\">lean-proofs</a>. The paper is licensed CC BY 4.0.</p>",
+  "creators": [
+    {
+      "name": "Fitch, John Zachary",
+      "affiliation": "Independent Researcher",
+      "orcid": "0009-0007-7953-1531"
+    }
+  ],
+  "version": "v1.0.0",
+  "publication_date": "2026-12-29",
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "keywords": [
+    "Eichler kernel",
+    "spectral symbol",
+    "total positivity",
+    "convolution operator",
+    "language model memory"
+  ],
+  "language": "eng",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/johnzfitch/lean-proofs",
+      "relation": "isSupplementedBy",
+      "resource_type": "software"
+    }
+  ]
+}

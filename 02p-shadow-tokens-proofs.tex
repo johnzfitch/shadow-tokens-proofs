@@ -1,0 +1,1080 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage{etch-math}
+\setlength{\emergencystretch}{2em}
+
+\DeclareMathOperator{\tr}{tr}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\sess}{\mathcal{S}}
+\newcommand{\ip}[2]{\langle #1,\, #2 \rangle}
+\newcommand{\abs}[1]{\lvert #1 \rvert}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+
+% One counter for every numbered statement, so that no two printed labels carry
+% the same number and the numbering other papers cite is kept.
+\makeatletter
+\let\c@definition\c@tcb@cnt@theorem
+\let\c@remark\c@tcb@cnt@theorem
+\makeatother
+
+% summary panel on the kit's secondary plate
+\newtcolorbox{summarybox}[1][]{esmath-thmbox-mid, title={#1}}
+
+\hypersetup{
+  pdftitle={Shadow Tokens: Mathematical Proofs: The spectral symbol of the Eichler kernel},
+  pdfauthor={John Zachary Fitch}}
+
+\begin{document}
+
+\begin{center}
+\estitle{Shadow Tokens: Mathematical Proofs}\\[4pt]
+\essubtitle{The spectral symbol of the Eichler kernel}\\[10pt]
+{\eshead\normalsize John Zachary Fitch}\\[3pt]
+{\footnotesize Independent Researcher \,\textperiodcentered\, \texttt{zack@internetuniverse.org} \,\textperiodcentered\, ORCID \href{https://orcid.org/0009-0007-7953-1531}{0009-0007-7953-1531}}\\[3pt]
+{\eshead\footnotesize March 2026, revised December 2026}
+\end{center}
+
+\esrule
+\begin{abstract}
+\noindent
+Shadow tokens are a short record of the past sessions with a language model.
+The shadow token pipeline puts the sessions on a line by recency, projects this history onto
+the modes of a kernel, and reconstructs the past from the projections with a filter.  We prove
+the six theorems behind the pipeline.
+
+Theorems~1 to~5 are about its steps.  A sum over the pieces of a step function
+gives the projection onto each mode exactly.  For sessions spread like the Petersson
+measure, the Petersson weights are the canonical ones.  The filter keeps mode~0
+best, then mode~1, and so on, and combining sessions does not change this order.  If
+only the first modes are kept, the smoothness of the shadow controls the error.
+This truncation leaves the recency-invariant mode as it is, and a spectral gap
+bounds the error outside that mode.
+
+Theorem~6 is about the operator the pipeline uses, $T_{\mathrm{PT}}$, convolution by
+the Eichler kernel in log coordinates.  On the whole line it is the unique operator
+that commutes with translations and has the symbol
+$\abs{\Gamma(k/2+i\xi)}^2/\Gamma(k)$.  Up to the factor $2^{-k}$ this is the dilation
+spectral density of the lowest-weight vector of weight~$k$, and it is strictly decreasing.  On the whole
+line we also have $T_{\mathrm{PT}} = h(L_k)$, where $L_k$ is the recency operator and
+Euler's beta integral gives~$h$.  On a bounded history $T_{\mathrm{PT}}$ is the
+compression of that operator, and it does not commute with~$L_k$.  There the
+strict ordering of its eigenvalues comes from the strict total positivity of the
+kernel.
+\end{abstract}
+
+\smallskip
+\noindent\textit{2020 Mathematics Subject Classification:} 11F37, 68T07.\\
+\textit{Keywords:} spectral memory, Eichler kernel, spectral symbol, total positivity,
+ground-state protection, reproducing kernel Hilbert space.
+
+\tableofcontents
+
+\newpage
+
+%% =======================================================================
+\section{Setup and Notation}
+\label{sec:setup}
+%% =======================================================================
+
+\emph{Shadow tokens} are a short record of the past sessions with a language model.  The
+companion paper \emph{Shadow KV}~\cite{fitch2026skv} describes the pipeline that makes and uses this record.
+Here we prove the six theorems behind it, numbered as in the section headings.
+
+Put the past on a line by recency.  Content of age~$A$ has the recency
+$y = e^{-\alpha A}$, where $\alpha > 0$ is a decay constant.  So $y = 1$ is now, and
+older content has smaller~$y$.  The history goes back to some age~$T$, that is, to the
+recency $\epsilon = e^{-\alpha T}$.  The content along this line is a function of~$y$ with
+values in~$\RR^d$, and we call it a \emph{shadow}.
+
+First, the pipeline puts the past sessions on the line, one vector for each, and projects this
+history onto a few functions of~$y$, called \emph{modes} (Theorem~1).  In this projection a session counts with the
+Petersson mass of its interval.  Theorem~2 is about a second way, in which each session is one point with a
+weight.  Then the pipeline multiplies each mode by a factor below~1, its
+\emph{fidelity}, and gets a smooth reconstruction of the past (Theorem~3).  Theorems~4
+and~5 say what is lost when only the first modes are kept, and Theorem~6 says what kind of
+operator does the reconstruction.  None of them covers the decoding to text at the end.
+
+There are two operators, and each has its own modes.  The recency
+operator~$L_k$ measures how fast a function changes along the history.  Its
+modes~$v_n$ have a closed formula.  The kernel operator~$T_{\mathrm{PT}}$ does the
+reconstruction, and the fidelities belong to its modes~$\psi_n$.  This operator is
+built from the Eichler kernel $(y+y')^{-k}$ of weight~$k$.
+
+For example, take the default weight $k = 3/2$ and a history back to recency
+$1/100$.  Its length is $L = \log 100 = 4.605$.  We call it the example history.  The three
+lowest eigenvalues of $L_k$ are $0$, $0.528$ and $1.924$.  The three
+largest of $T_{\mathrm{PT}}$ are $1.110$, $0.387$ and $0.101$.  In both lists the
+later modes change faster.  So fast change means a large eigenvalue of~$L_k$ and a small one
+of~$T_{\mathrm{PT}}$.  Here the two sets of modes are close but not equal, so each
+statement says which one it uses.
+
+We fix the following objects from~\cite{fitch2026shadow} throughout.
+
+\begin{summarybox}[Notation and Standing Assumptions]
+\begin{itemize}
+\item $X = [\epsilon, Y] \subset \RR_{>0}$: truncated recency
+  interval, $\epsilon = e^{-\alpha T}$, $Y = 1$.
+\item $d\mu_k(y) = y^{k-2}\,dy$: Petersson measure on $X$.
+\item $L_k u = -y^{2-k}(y^k u')'$: recency operator, self-adjoint
+  in $L^2(X, d\mu_k)$, Neumann boundary conditions.
+\item $L = \log(Y/\epsilon)$: log-recency span.
+\item $T_{\mathrm{PT}}$: convolution by $(2\cosh((t{-}s)/2))^{-k}$ on
+  $L^2([a,b],dt)$, the operator the implementation uses, with
+  eigenvalues $\sigma_0 > \sigma_1 > \cdots > 0$ and orthonormal
+  eigenfunctions $\psi_n$ (Theorem~\ref{thm:hierarchy}).  On
+  $L^2(X,d\mu_k)$ it is the operator with kernel
+  $(yy')^{1/2}(y+y')^{-k}$.
+\item $T_{K_k}$: integral operator on $L^2(X,d\mu_k)$ with kernel
+  $(y+y')^{-k}$.  In log coordinates it is $D\,T_{\mathrm{PT}}\,D$ with
+  $D = e^{-t/2}$ (Remark~\ref{rem:bounded_interval}).
+\item $V_0 = (k{-}1)^2/4$: potential in the conjugated
+  Schr\"odinger form.
+\end{itemize}
+\end{summarybox}
+
+In the log-recency $t = \log y$ equal steps are equal amounts of time.  Put
+$Uf(t) = e^{(k-1)t/2}f(e^t)$.  The factor in front is there so that $U$ keeps the
+norm when it takes $L^2(X,d\mu_k)$ to $L^2([a,b],dt)$.  Seen through~$U$, the recency
+operator is minus the second derivative plus a constant:
+\begin{equation}
+  UL_kU^{-1} = -\partial_t^2 + V_0
+  \qquad\text{on } [a,b] = [\log\epsilon,\; 0].
+  \label{eq:schrodinger}
+\end{equation}
+
+The map $U$ also turns an integral operator on $L^2(X,d\mu_k)$ into one on $L^2([a,b],dt)$, and
+multiplies its kernel by $(yy')^{(k-1)/2}$.  With $t = \log y$ and $s = \log y'$, the kernel
+$(yy')^{1/2}(y+y')^{-k}$ of $T_{\mathrm{PT}}$ becomes
+$(yy')^{k/2}(y+y')^{-k} = (2\cosh((t{-}s)/2))^{-k}$.  This depends only on the difference $t-s$,
+so $T_{\mathrm{PT}}$ is a convolution.  The kernel of $T_{K_k}$ keeps the extra
+factor $(yy')^{-1/2} = e^{-(t+s)/2}$.
+
+
+\subsection{Robin vs.\ Neumann eigenfunctions}
+\label{sec:eigenfunctions}
+
+The Neumann conditions $u'(\epsilon) = u'(Y) = 0$ say that $u$ is flat at both ends of the
+history.  The map $U$ multiplies by $e^{(k-1)t/2}$.  So where $u$ is flat, the slope of
+$v = Uu$ is $\frac{k-1}{2}$ times its value.  Such conditions are called Robin conditions:
+\begin{equation}
+  v'(a) = \tfrac{k-1}{2}\,v(a),
+  \qquad
+  v'(b) = \tfrac{k-1}{2}\,v(b).
+  \label{eq:robin}
+\end{equation}
+
+\begin{definition}[Robin eigenfunctions]
+\label{def:robin}
+The eigenfunctions of $-\partial_t^2 + V_0$ with
+conditions~\eqref{eq:robin} are, for $n \geq 1$:
+\begin{equation}
+  v_n(t) = \cos\!\Bigl(\frac{n\pi(t-a)}{L}\Bigr)
+  + \frac{(k{-}1)L}{2n\pi}\,
+    \sin\!\Bigl(\frac{n\pi(t-a)}{L}\Bigr),
+  \label{eq:robin_efunc}
+\end{equation}
+with $v_0(t) = e^{(k-1)(t-a)/2}$, and eigenvalues
+\begin{equation}
+  \lambda_0 = 0; \qquad
+  \lambda_n = \frac{(k{-}1)^2}{4} + \frac{n^2\pi^2}{L^2},
+  \qquad n \geq 1.
+  \label{eq:eigenvalues}
+\end{equation}
+\end{definition}
+
+\noindent These are exact.  To see why, write $\lambda = V_0 + \mu^2$.  The function
+$\cos\mu(t-a) + \frac{k-1}{2\mu}\sin\mu(t-a)$ satisfies the condition at~$a$.  At $b$ the
+terms with $\cos\mu L$ cancel, because the Robin constants at the two ends are equal, and
+$-(\mu + V_0/\mu)\sin\mu L$ is left.  So~\eqref{eq:robin} reduces to $\sin\mu L = 0$, and this
+gives $v_n$ for $n \geq 1$.  The first factor is zero for $\mu^2 = -V_0$, that is, for
+$\lambda = 0$, and this gives~$v_0$.
+High-precision shooting also confirms the formulas to $10^{-15}$.
+
+The norms are $\norm{v_0}^2 = (e^{(k-1)L}-1)/(k-1)$ and
+$\norm{v_n}^2 = (L/2)\bigl(1 + \frac{(k-1)^2L^2}{4n^2\pi^2}\bigr)$.
+In every expansion below the modes are normalized, and $v_n(y)$
+denotes the corresponding function $U^{-1}v_n$ on $X$.  In particular $v_0(y)$ is constant.
+
+\paragraph{Two ground states.}
+The first modes of the two operators are different vectors.
+
+The \emph{identity component} of a shadow is its projection onto~$\psi_0$,
+the positive top eigenfunction of $T_{\mathrm{PT}}$.  \emph{Shadow KV} reads it as the
+subject, what the user or context is about.  The reconstruction keeps the
+fraction $F_n = \sigma_n/(\sigma_n+\lambda)$ of the mode~$\psi_n$, and this is the
+\emph{fidelity} of the mode.  Here $\lambda > 0$ is the regularization, not an eigenvalue
+of~$L_k$: a larger~$\lambda$ keeps less of every mode.
+
+The ground state of $L_k$ is~$v_0$, its eigenvector with the lowest eigenvalue.  We call it
+the \emph{recency-invariant mode}, because it is constant in~$y$.  At $k = 3/2$ and
+$L = 4.605$ its overlap with $\psi_0$ is $0.935$.  On a long history $v_0$ is not even the best-kept
+mode of~$L_k$: for the same~$k$ and $\lambda = 0.1$ its fidelity, a mean of the~$F_n$
+(\S\ref{sec:hierarchy}), is below that of $v_1$ for $L$ above about $8.5$
+(\cite{fitch2026shadow}, Remark~5.4).
+
+\begin{remark}[Neumann cosines as test functions]
+\label{rem:cosines}
+The Neumann cosines $\varphi_n(t) = \cos(n\pi(t{-}a)/L)$ are
+\emph{test functions} used in Rayleigh quotient computations, not
+eigenfunctions.  For $n \geq 1$ the cosine $\varphi_n$ is $v_n$ without its sine term, and the
+normalized overlap is exactly
+\[
+  \abs{\ip{v_n}{\varphi_n}}
+  = \Bigl(1 + \frac{(k{-}1)^2L^2}{4n^2\pi^2}\Bigr)^{-1/2}
+  = 1 - O\!\Bigl(\frac{(k{-}1)^2L^2}{n^2\pi^2}\Bigr),
+\]
+so the two families agree for $n \gg (k{-}1)L$ and separate as $L$
+grows at fixed~$n$.  In the example history the overlap is $0.939$ for $n = 1$ and
+$0.984$ for $n = 2$.  No proof below uses the cosines.
+\end{remark}
+
+
+%% =======================================================================
+\section{Theorem 1: Exact Accumulation}
+\label{sec:accumulator}
+%% =======================================================================
+
+Here the shadow is a step function.  On the $j$-th piece of the history it has the constant
+value~$\mathbf{h}_j$, a vector in~$\RR^d$.  The accumulator goes through the pieces one by
+one and keeps a running sum for each mode.  The theorem says that this sum is the
+projection onto the mode, with no error.
+
+For example, let $k = 3/2$ and cut the history into two pieces, $[0.01, 0.25)$ and
+$[0.25, 1)$.  Their masses under $y^{-1/2}dy$ are $0.8$ and $1.0$.  The normalized mode
+$v_0$ has the constant value $1/\sqrt{1.8} = 0.745$.  So
+$\hat{c}_0 = 0.745\,(0.8\,\mathbf{h}_1 + 1.0\,\mathbf{h}_2)$.  For another mode the
+numbers are different.  They depend on the ages of the pieces, and not on the
+vectors~$\mathbf{h}_j$.  In the pipeline each past session is one piece and adds one term.
+
+\begin{theorem}{Exact accumulation}{accumulator}
+Let $g_{\sess}(y) = \sum_j \mathbf{h}_j\,
+\mathbf{1}_{[y_{j-1},y_j)}(y)$ be the piecewise-constant session
+shadow.  Then the shadow accumulator
+\begin{equation}
+  \hat{c}_n
+  = \sum_{j=1}^N \mathbf{h}_j
+    \int_{y_{j-1}}^{y_j} v_n(y)\,y^{k-2}\,dy
+  \label{eq:accumulator}
+\end{equation}
+satisfies $\hat{c}_n = c_n = \ip{g_{\sess}}{v_n}_{\mu_k}$ exactly, and the
+same holds with $\psi_n$, or any other bounded function, in place of~$v_n$.
+\end{theorem}
+
+\begin{proof}
+Substitute the piecewise-constant form into the inner product:
+\begin{align*}
+  c_n &= \int_\epsilon^Y
+    \Bigl(\sum_j \mathbf{h}_j\,\mathbf{1}_{[y_{j-1},y_j)}\Bigr)
+    v_n(y)\,y^{k-2}\,dy \\
+  &= \sum_j \mathbf{h}_j
+    \int_{y_{j-1}}^{y_j} v_n(y)\,y^{k-2}\,dy
+  = \hat{c}_n.
+\end{align*}
+We can exchange the sum and the integral because the sum is finite and each
+integrand is bounded.
+\end{proof}
+
+\begin{corollary}[Incremental computation]
+\label{cor:incremental}
+Update: $\hat{c}_n \leftarrow \hat{c}_n + \mathbf{h}_j\,
+\Phi_{n,j}$, where $\Phi_{n,j} = \int_{y_{j-1}}^{y_j}
+v_n(y)\,y^{k-2}\,dy$ (or the same integral of $\psi_n$) is computed from the ages of the
+sessions.  Cost: $O(r \cdot d)$ per session per layer.
+\end{corollary}
+
+\paragraph{Sums that grow old.}
+The ages change with time, and the numbers $\Phi_{n,j}$ with them.  The pipeline stores the vectors~$\mathbf{h}_j$ and
+computes the sums again when a new session starts.  For the modes~$v_n$ one can also bring a stored sum up to date.
+After a time~$\Delta$ every recency is multiplied by $e^{-s}$ with $s = \alpha\Delta$, so in $t = \log y$ the history moves by~$-s$.
+Let $n \geq 1$ and $\omega_n = n\pi/L$, and store two sums over the pieces $[t_{j-1},t_j)$:
+\[
+  C_n = \sum_j \mathbf{h}_j\int_{t_{j-1}}^{t_j} e^{(k-1)t/2}\cos\bigl(\omega_n(t-a)\bigr)\,dt, \qquad
+  S_n = \sum_j \mathbf{h}_j\int_{t_{j-1}}^{t_j} e^{(k-1)t/2}\sin\bigl(\omega_n(t-a)\bigr)\,dt.
+\]
+By the formula for~$v_n$, the coefficient of the history on~$v_n$ is $C_n + \frac{k-1}{2\omega_n}S_n$, divided by the norm of~$v_n$.
+Put $t-s$ for~$t$ under the integrals.  The addition formulas for cosine and sine give
+\begin{align*}
+  C_n &\leftarrow e^{-(k-1)s/2}\bigl(\cos(\omega_n s)\,C_n + \sin(\omega_n s)\,S_n\bigr), \\
+  S_n &\leftarrow e^{-(k-1)s/2}\bigl(\cos(\omega_n s)\,S_n - \sin(\omega_n s)\,C_n\bigr).
+\end{align*}
+So time acts on the pair $(C_n,S_n)$ by a rotation and a scaling.  For $n = 0$ one sum is enough, and it is multiplied by $e^{-(k-1)s}$.
+Together $r$ modes need $2r-1$ vectors.  The rule is exact while the whole history stays in the window
+$[\epsilon,1]$.  A session that leaves the window must be taken out of the sums, and for this we need its own vector again.  For the
+modes~$\psi_n$ we know no such rule.  This is why the pipeline stores one vector for each session.
+
+
+%% =======================================================================
+\section{Theorem 2: Canonical Petersson Weighting}
+\label{sec:optimality}
+%% =======================================================================
+
+A sum over the past sessions can also take each session at one point~$y_j$, and not on its interval as in
+\S\ref{sec:accumulator}.  Then each session needs a weight.  Which weights to take depends on how
+the sessions are spread along the axis.  Suppose they are spread like the Petersson
+measure.  At $k = 3/2$ its density $y^{-1/2}$ is large for small~$y$, so many sessions are
+at that end, and a plain average counts them too much.  The Petersson
+weights $y^{2-k}$ are one over the density, and correct this.
+
+For example, average the function $\phi(y) = y$ over $[0.01, 1]$ at $k = 3/2$.  Its mean
+with respect to $dy$ is $0.505$.  Take two nodes, at the quantiles $1/4$ and $3/4$
+of~$\mu_k$.  These are $y_1 = 0.106$ and $y_2 = 0.601$, and their plain average is
+$0.353$.  The Petersson weights
+are $0.295$ and $0.705$, and with them the average is $0.454$.  With ten nodes the plain
+average is $0.369$ and the weighted one is $0.503$.  So with more and more nodes the
+weighted average goes to the mean with respect to $dy$.  The plain one goes to another
+value, the mean with respect to~$\mu_k$.
+
+Part~(c) of the theorem is about the filter.  Its output lies in the reproducing kernel
+Hilbert space (RKHS) $\mathcal{H}$ of $T_{\mathrm{PT}}$, even if its input has jumps, and has a
+bounded norm there.  In the squared norm of $\mathcal{H}$, the squared coefficient
+on~$\psi_n$ is divided by~$\sigma_n$.  So a function in $\mathcal{H}$ has very small coefficients on the
+high modes, and it is smooth.
+
+\begin{theorem}{Petersson weights are canonical}{canonical}
+Let the nodes $y_1 < \cdots < y_N$ be equidistributed for $\mu_k$: $y_j$ is the
+$(j-\frac12)/N$ quantile of the normalized measure $d\mu_k$ on~$X$.  Let
+$w_j = y_j^{2-k}/\!\sum_{j'}\!y_{j'}^{2-k}$, and let $\delta$ be the largest
+spacing between consecutive nodes.
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Quadrature:} for $\phi \in C^2(X)$,
+  $\sum_j w_j\,\phi(y_j) = \frac{1}{Y-\epsilon}\int_\epsilon^Y
+  \phi(y)\,dy + O(\delta^2)$.
+\item \textbf{Uniqueness:} among the weights
+  $\omega(y_j)/\sum_{j'}\omega(y_{j'})$ with $\omega$ continuous and positive
+  on~$X$, those of~(a), $\omega(y) = \mathrm{const}\cdot y^{2-k}$, are the
+  only ones for which $\sum_j w_j\,\phi(y_j)$ tends to the mean of $\phi$
+  with respect to $dy$ for every continuous~$\phi$.
+\item \textbf{RKHS regularity:} for every $g \in L^2(X,d\mu_k)$, in particular
+  for a weighted combination of session shadows, the Tikhonov
+  reconstruction
+  $g_\lambda = T_{\mathrm{PT}}(T_{\mathrm{PT}}+\lambda)^{-1}g$ satisfies
+  $\norm{g_\lambda}_{\mathcal{H}}^2
+  = \sum_n \frac{\sigma_n}{(\sigma_n+\lambda)^2}\norm{c_n}^2
+  \leq \norm{g}^2/4\lambda$, where
+  $c_n = \ip{g}{\psi_n}$ and $\mathcal{H}$ is the reproducing kernel space of
+  $T_{\mathrm{PT}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a): Let $s = G(y) = \mu_k([\epsilon,y])/\mu_k(X)$ be the fraction of the mass that lies
+below~$y$.  This is a smooth increasing map of $X$ onto $[0,1]$.  In the variable $s$ the
+nodes are the midpoints $s_j = (j-\frac12)/N$.  Since $ds = \mu_k(X)^{-1}y^{k-2}dy$,
+$\int_0^1 (\phi\,y^{2-k})\,ds = \mu_k(X)^{-1}\int_\epsilon^Y\phi\,dy$.  Now use the
+midpoint rule for the two functions $\phi\,y^{2-k}$ and $y^{2-k}$ of~$s$.  Both are $C^2$, so
+the error is $O(N^{-2}) = O(\delta^2)$.  The weighted sum in~(a) is the quotient of the two
+midpoint sums, so divide the two.
+
+(b): The same substitution with Riemann sums gives the limit
+$\int\phi\,\omega\,d\mu_k\big/\!\int\omega\,d\mu_k$.  It equals the mean of
+$\phi$ for every continuous $\phi$ only if $\omega(y)\,y^{k-2}$ is constant.
+
+(c): Mode $n$ of $g_\lambda$ is $\frac{\sigma_n}{\sigma_n+\lambda}c_n$,
+and $\norm{f}_{\mathcal{H}}^2 = \sum_n \sigma_n^{-1}
+\norm{\ip{f}{\psi_n}}^2$.  Together they give the formula for
+$\norm{g_\lambda}_{\mathcal{H}}^2$.  The bound is $\sigma/(\sigma+\lambda)^2
+\leq 1/4\lambda$, which holds because $(\sigma+\lambda)^2 \geq 4\sigma\lambda$.  The
+regularization is needed: the step shadow $g_{\sess}$ has jumps, and every element of
+$\mathcal{H}$ is analytic (Theorem~\ref{thm:plancherel}(iii)).
+\end{proof}
+
+\begin{remark}[Why ``canonical'' rather than ``optimal'']
+\label{rem:canonical}
+The Petersson weights do not come from minimizing a variance, so we do not call them
+optimal.  They are the \emph{canonical quadrature weights} for nodes that sample the
+Petersson measure: once that sampling is assumed, part~(b) leaves no freedom.
+
+The sampling assumption matters.  Sessions equally spaced in time have density
+$dy/y$.  For them the same argument gives the weights $y_j^{k-1}$ for the
+mean with respect to $d\mu_k$.  These agree with $y_j^{2-k}$ exactly at
+$k = 3/2$.  So at the default weight, and only there, the Petersson weights
+turn equally spaced sessions into the Petersson mean
+(\cite{fitch2026shadow}, Remark~4.2).
+
+The weights stand in for the interval masses.  An integral over a step shadow, as in
+Theorem~\ref{thm:accumulator}, carries the masses of the intervals.  A mean
+over nodes carries the weights~$w_j$.  A sum carries one or the other, not
+both.  The algorithm of \emph{Shadow KV} uses the masses.  When whole session shadows $g_j$ are combined, as in
+$\sum_j w_j g_j$ below, only the weights appear.
+\end{remark}
+
+
+%% =======================================================================
+\section{Theorem 3: Fidelity Hierarchy Preservation}
+\label{sec:hierarchy}
+%% =======================================================================
+
+The filter keeps the fraction $F_n = \sigma_n/(\sigma_n+\lambda)$ of mode~$n$.  In the
+example history with $\lambda = 0.1$ it keeps 92\% of mode~0, 79\% of mode~1 and 50\% of
+mode~2.  With $\lambda = 1$ it keeps 53\%, 28\% and 9\%.  So $\lambda$ changes the
+fractions, but not their order.  The theorem says that this is so for every
+$\lambda > 0$.
+
+All we need for this is that the eigenvalues $\sigma_n$ are positive and no two of them are
+equal.  By a theorem of
+Gantmacher and Krein, this follows from a property of the kernel called \emph{strict total
+positivity}.  Take $m$ points
+$y_1 < \cdots < y_m$ and $m$ points $y'_1 < \cdots < y'_m$, and write the values
+$(y_i+y'_j)^{-k}$ into a matrix.  Its determinant is positive, for every~$m$ and all such
+points.
+For example, let $k = 2$ and let both pairs of points be $1/2$ and $1$.  The matrix has the
+rows $(1,\,4/9)$ and $(4/9,\,1/4)$, and its determinant is $1/4 - 16/81 = 17/324 > 0$.
+
+\begin{theorem}{Fidelity hierarchy}{hierarchy}
+Let $\hat{g} = \sum_j w_j g_j$ be the Petersson-weighted combination.
+The Wiener-filter fidelity $F_n = \sigma_n/(\sigma_n + \lambda)$
+satisfies $F_0 > F_1 > F_2 > \cdots$ for every $\lambda > 0$.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1.} The Tikhonov reconstruction acts diagonally in the
+eigenbasis $\{\psi_n\}$ of $T_{\mathrm{PT}}$: it multiplies mode $n$ by
+$\sigma_n/(\sigma_n + \lambda)$.  The combination weights $w_j$
+change the coefficients $\hat{c}_n$, but not these factors.
+
+\emph{Step 2.} The kernel is strictly totally positive.  Write
+$(y+y')^{-k} = \Gamma(k)^{-1}\int_0^\infty s^{k-1}e^{-ys}e^{-y's}\,ds$.
+Andr\'eief's identity turns the determinant of such integrals into one integral over
+products of determinants.  For $y_1 < \cdots < y_m$ and $y'_1 < \cdots < y'_m$ it gives
+\[
+  \det\bigl[(y_i+y'_j)^{-k}\bigr]
+  = \Gamma(k)^{-m}\!\!\int\limits_{0<s_1<\cdots<s_m}\!\!
+    \det\bigl[e^{-y_is_l}\bigr]\,\det\bigl[e^{-y'_js_l}\bigr]
+    \prod_l s_l^{k-1}\,ds > 0,
+\]
+because the two determinants are nonzero and both have the sign
+$(-1)^{m(m-1)/2}$, so that their product is positive.
+
+By the Gantmacher--Krein
+theorem~\cite{gantmacher_krein1950}, the eigenvalues of such an
+operator on a compact interval are positive and simple,
+$\sigma_0 > \sigma_1 > \cdots > 0$, and $\psi_n$ has exactly $n$
+zeros in the open interval.  This is the statement for $T_{K_k}$.
+The kernel of $T_{\mathrm{PT}}$ is this kernel times a positive
+function of $y$ and one of~$y'$.  Such factors do not change the sign of any
+minor, so the same holds for $T_{\mathrm{PT}}$.
+
+\emph{Step 3.} The function $x \mapsto x/(x+\lambda)$ is strictly increasing.  So with
+Step~2, $F_0 > F_1 > F_2 > \cdots$.
+\end{proof}
+
+\begin{remark}[Kernel modes and Robin modes]
+The index $n$ in $F_n$ refers to the eigenfunctions $\psi_n$ of
+$T_{\mathrm{PT}}$.  The accumulator of \S\ref{sec:accumulator} may project
+onto these or onto the eigenfunctions $v_n$ of $L_k$, which have a closed
+form.  On a bounded interval these are different bases, and the filter is only
+approximately diagonal in the second.
+
+A unit vector $\phi$ is kept with fidelity $\sum_j F_j\,\abs{\ip{\phi}{\psi_j}}^2$, a mean of
+the~$F_j$.  It is below $F_0$ unless $\phi = \pm\psi_0$.  In the example history with
+$\lambda = 0.1$, $v_0$ is kept with fidelity $0.891$, while $F_0 = 0.917$.  The overlaps
+$\abs{\ip{v_n}{\psi_n}}$ for $T_{\mathrm{PT}}$ at $k = 3/2$, $L = 4.605$ are $0.93$--$0.98$
+for $n \leq 4$ (Remark~\ref{rem:bounded_interval}).
+\end{remark}
+
+
+%% =======================================================================
+\section{Theorem 4: Truncation Error}
+\label{sec:truncation}
+%% =======================================================================
+
+Now keep the first $r$ modes $v_0, \ldots, v_{r-1}$ of a shadow and drop the rest.  The error
+is the part that was dropped, and its size depends on how smooth the shadow is.  The theorem
+measures smoothness with~$L_k$.  The domain $\mathrm{dom}(L_k)$ contains the functions~$u$
+that satisfy the Neumann conditions and have $L_ku$ in $L^2(X,d\mu_k)$.  A function is in
+$\mathrm{dom}(L_k^m)$ if we can apply $L_k$ in this way $m$ times in a row.
+
+For a shadow in $\mathrm{dom}(L_k)$ the squared error is at most $\lambda_r^{-2}$ times a
+number that does not depend on~$r$.  In the example history $\lambda_3 = 4.251$ and
+$\lambda_6 = 16.816$, so $\lambda_r^{-2}$ is $0.055$ for three modes and $0.0035$ for six.
+Twice as many modes make the bound about 16 times smaller.  The step shadow of
+Theorem~\ref{thm:accumulator} is not in the domain, and its squared error is only
+$O(r^{-1})$ (Remark~\ref{rem:domain}).
+
+\begin{theorem}{Truncation error}{truncation}
+Let $\hat{g}^{(r)} = \sum_{n=0}^{r-1} \hat{c}_n\,v_n$, $r \geq 1$, be the
+$r$-mode truncation.
+\begin{enumerate}[label=(\alph*)]
+\item $\norm{\hat{g} - \hat{g}^{(r)}}^2_{L^2(d\mu_k)}
+  = \sum_{n \geq r}\norm{\hat{c}_n}^2$
+  \quad\emph{(Parseval)}.
+\item If $\hat{g} \in \mathrm{dom}(L_k^m)$ for $m \geq 1$:
+  $\norm{\hat{g} - \hat{g}^{(r)}}^2 \leq
+  \lambda_r^{-2m}\,\norm{L_k^m\hat{g}}^2$.
+\item $\lambda_r = (k{-}1)^2/4 + r^2\pi^2/L^2$, so the bound in (b) is
+  $O(r^{-4m})$: $O(r^{-4})$ for $m = 1$, $O(r^{-8})$ for $m = 2$.
+  For $\hat{g}$ in the reproducing kernel space $\mathcal{H}$ of
+  $T_{\mathrm{PT}}$, truncation in the eigenbasis
+  $\{\psi_n\}$ leaves a tail
+  $\sum_{n\geq r}\norm{\ip{\hat{g}}{\psi_n}}^2
+  \leq \sigma_r\norm{\hat{g}}_{\mathcal{H}}^2$, which decays
+  exponentially.  The same holds for $T_{K_k}$ with its own eigenbasis and
+  space.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a): This is Parseval's identity in the orthonormal eigenbasis $\{v_n\}$.
+
+\noindent (b): From
+$\norm{L_k^m\hat{g}}^2 = \sum_n \lambda_n^{2m}\norm{\hat{c}_n}^2$ and
+$\lambda_n \geq \lambda_r > 0$ for $n \geq r \geq 1$:
+\[
+  \sum_{n \geq r}\norm{\hat{c}_n}^2
+  \leq \frac{1}{\lambda_r^{2m}}
+    \sum_{n \geq r}\lambda_n^{2m}\norm{\hat{c}_n}^2
+  \leq \frac{\norm{L_k^m\hat{g}}^2}{\lambda_r^{2m}}.
+\]
+(c): Substitute~\eqref{eq:eigenvalues}.  For the second statement,
+$\norm{\ip{\hat{g}}{\psi_n}}^2 \leq \sigma_r\,\sigma_n^{-1}
+\norm{\ip{\hat{g}}{\psi_n}}^2$ for $n \geq r$, because then $\sigma_n \leq \sigma_r$.
+Summing over $n$ gives the bound.  And $\sigma_r$ decays
+geometrically because the kernel is analytic in a neighborhood of
+$X \times X$.  So polynomial approximation in one variable gives
+rank-$r$ approximants with geometrically small error
+(Theorem~\ref{thm:plancherel}(ii) has the constants).
+\end{proof}
+
+\begin{remark}[Galerkin interpretation]
+\label{rem:galerkin}
+The truncated Wiener filter is a Galerkin solution, that is, it solves an equation inside
+a space with finitely many dimensions.  The equation is given by the
+Tikhonov variational form
+$a(u,v) = \ip{T_{\mathrm{PT}} u}{v} + \lambda\ip{u}{v}$ with
+right-hand side $\ip{T_{\mathrm{PT}}\hat{g}}{v}$, and the space is
+$V_r = \mathrm{span}\{\psi_0,\ldots,\psi_{r-1}\}$.  The solution
+multiplies mode $n$ by $\sigma_n/(\sigma_n+\lambda)$.
+
+Part~(b) of the theorem in words: the smoother the shadow, the faster its spectral
+coefficients decay, and the smaller the truncation tail.
+\end{remark}
+
+\begin{remark}[The domain hypothesis]
+\label{rem:domain}
+Membership in $\mathrm{dom}(L_k)$ includes the Neumann conditions.  So the rate depends on
+the jumps of the shadow and on its ends.  There are three cases.
+
+The step shadow of Theorem~\ref{thm:accumulator} has jumps and is
+not in $\mathrm{dom}(L_k)$, so (b) does not apply to it.  Its tail
+is $O(r^{-1})$.  To see this, integrate $L_kv_n = \lambda_nv_n$ over one piece.  This
+gives $\int_{y_{j-1}}^{y_j} v_n\,d\mu_k = -\lambda_n^{-1}
+\bigl[y^k v_n'\bigr]_{y_{j-1}}^{y_j} = O(n^{-1})$, since $v_n' = O(n)$ and $\lambda_n$ grows
+like~$n^2$.  The tail is the sum of the squares for $n \geq r$.
+
+A smooth shadow that misses the Neumann conditions has $\hat{c}_n = O(n^{-2})$ and
+tail $O(r^{-3})$.
+
+The rate $O(r^{-4})$ needs a shadow that has been
+smoothed and satisfies the Neumann conditions.
+\end{remark}
+
+
+%% =======================================================================
+\section{Theorem 5: Ground-State Protection}
+\label{sec:ground_state}
+%% =======================================================================
+
+An error $R$ in the shadow has a part along the ground state $v_0$ of $L_k$ and a part
+outside it.  Truncation adds nothing to the first part, because it keeps the mode~$v_0$.  The
+second part is controlled by an energy.
+
+The energy $\ip{L_kR}{R}_{\mu_k} = \int_\epsilon^Y y^k\,\norm{R'(y)}^2\,dy$ measures how fast
+the error changes along the history.  A constant error has energy zero, however large it
+is, and the constant errors are the multiples of~$v_0$.  So the energy sees only the part
+outside~$v_0$, and it is at least $\lambda_1$ times the squared norm of this part.  This is
+part~(b) of the theorem.  It needs an error with finite energy, so one without jumps.  Such
+errors form the \emph{form domain} of~$L_k$.
+
+In the example history
+$\lambda_1 = 0.528$, so with energy $0.01$ the squared norm of the part outside $v_0$ is at
+most $0.019$.  On the longer history $L = 10$, $\lambda_1 = 0.161$ and the bound is
+$0.062$.  But $\lambda_1$ never falls below $(k{-}1)^2/4 = 0.0625$, so on every history the
+bound is at most $0.16$.  The distance from $\lambda_0 = 0$ to $\lambda_1$ is the
+\emph{spectral gap}.
+
+In the theorem $g_{\mathrm{true}}$ is the shadow that $\hat{g}^{(r)}$ is compared with.  It can be
+any function in $L^2(X,d\mu_k)$.
+
+\begin{theorem}{Ground-state protection}{ground_state}
+Let $R = \hat{g}^{(r)} - g_{\mathrm{true}}$, decomposed as
+$R = R_0\,v_0 + R_\perp$ with $v_0$ normalized and
+$R_\perp \in (\mathrm{span}\{v_0\})^\perp$.
+\begin{enumerate}[label=(\alph*)]
+\item $\norm{R_0} \leq \norm{R}$
+  \quad\emph{(Bessel)}.
+\item $\norm{R_\perp}^2 \leq \lambda_1^{-1}\ip{L_kR}{R}_{\mu_k}$
+  for $R$ in the
+  form domain of $L_k$ \quad\emph{(gap coercivity)}.
+\item $\lambda_1 \geq (k{-}1)^2/4 > 0$ for all $L$, $k > 1$
+  \quad\emph{(geometric gap)}.
+\item For $r \geq 1$: $v_0$ is retained, so truncation contributes
+  zero ground-state error.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a): This is Bessel's inequality.
+(b): Let $R_n$ be the coefficient of $R$ on~$v_n$.  Since $\lambda_0 = 0$,
+$\ip{L_kR}{R} = \sum_{n \geq 1}\lambda_n\norm{R_n}^2
+\geq \lambda_1\norm{R_\perp}^2$.
+(c): $(k{-}1)^2/4 + \pi^2/L^2 \geq (k{-}1)^2/4$.
+(d): The truncation keeps $\hat{c}_0$ for $r \geq 1$.
+\end{proof}
+
+\noindent The theorem is about the ground state $v_0$ of $L_k$, the
+recency-invariant mode.  The gap bounds the error outside $v_0$.  It does not
+bound $R_0$, which has zero energy.  For the identity component, the part along~$\psi_0$, the statements
+are different.  Truncation in the eigenbasis $\{\psi_n\}$ with $r \geq 1$ keeps
+the coefficient on $\psi_0$ exactly.  The reconstruction keeps it with the
+largest fidelity, $F_0 > F_n$ (Theorem~\ref{thm:hierarchy}).
+
+
+%% =======================================================================
+\section{Theorem 6: The Spectral Symbol of the Eichler Kernel}
+\label{sec:plancherel}
+%% =======================================================================
+
+On a line without ends, convolution is a filter: it multiplies the part of a signal at
+frequency~$\xi$ by a number.  As a function of~$\xi$ this number is the \emph{symbol} of
+the operator.  For $T_{\mathrm{PT}}$ at $k = 3/2$ the symbol is $1.694$ at $\xi = 0$, $0.301$
+at $\xi = 1$ and $0.019$ at $\xi = 2$.  So slow variation gets through, and fast variation is
+damped.
+
+Here we compute the symbol on the whole line and say where it comes from, in terms of
+the harmonic analysis of $\mathrm{SL}(2,\RR)$.  Then we show what is left of this on a
+bounded history.  There the two ends break the symmetry under translation, and
+$T_{\mathrm{PT}}$ is no longer a function of~$L_k$.
+
+
+\subsection{Not a Green's function}
+
+The inverse of a differential operator is an integral operator, and its kernel is called the
+\emph{Green's function}.  The operator $T_{K_k}$ is an integral operator too, so one could
+think that the Eichler kernel is the Green's function of~$L_k$.  It is not.
+
+\begin{proposition}{$T_{K_k} \neq L_k^{-1}$}{not_green}
+$T_{K_k}$ is not the Green's function of $L_k$.
+\end{proposition}
+
+\begin{proof}
+$L_k$ has the eigenvalue $\lambda_0 = 0$, so it has no inverse, while
+$T_{K_k}$ is injective.
+\end{proof}
+
+\noindent The two also differ away from the ground state.  There the Green's function has the
+eigenvalues $1/\lambda_n$, so it would make $\sigma_n\lambda_n$ constant.  The table shows
+that these products fall instead.  It is for
+$k=3/2$, $\epsilon=0.01$, $Y=1$, and in place of the eigenvalues it has the symbol values
+$\sigma_n = \hat{\sigma}(n\pi/L)$ of~\eqref{eq:h_formula}:
+
+\begin{center}\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$n$ & $\lambda_n$ & $1/\lambda_n$ & $\sigma_n$ &
+  $\sigma_n\!\cdot\!\lambda_n$ \\
+\midrule
+1 & 0.528 & 1.894 & 0.658 & 0.348 \\
+2 & 1.924 & 0.520 & 0.113 & 0.217 \\
+3 & 4.251 & 0.235 & 0.016 & 0.069 \\
+4 & 7.509 & 0.133 & 0.002 & 0.017 \\
+5 & 11.697 & 0.085 & 0.000 & 0.003 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The bounded-interval eigenvalues of $T_{\mathrm{PT}}$ give
+the products $0.204$, $0.194$, $0.100$, $0.039$, $0.013$.  In both cases
+the products decay exponentially.  So the Eichler kernel is a much stronger low-pass filter
+than the Green's function: it damps high modes exponentially, not polynomially.
+
+\begin{remark}[Analytic regularity]
+The eigenvalues of $T_{K_k}$ decay exponentially, and those of the Green's function decay
+polynomially, like $1/\lambda_n$.  The exponential decay is the signature of an
+RKHS consisting of \emph{analytic} functions (Gevrey order~1), and not merely of
+Sobolev-regular functions, which have a limited number of derivatives.  For the same reason a
+Mat\'ern kernel, a common choice for smooth functions in statistics, cannot take the place of the
+Eichler kernel.  Its spectral density decays polynomially, while $\abs{\Gamma(k/2+i\xi)}^2 \sim
+2\pi\,\xi^{k-1}e^{-\pi\xi}$ decays exponentially.
+\end{remark}
+
+
+\subsection{The spectral function \texorpdfstring{$h$}{h}}
+
+On the whole line both operators are multiplications on the Fourier side.  The recency
+operator, in the form~\eqref{eq:schrodinger}, multiplies by $\xi^2 + V_0$.  The kernel
+operator $T_{\mathrm{PT}}$ multiplies by its symbol, which has
+the same value at $\xi$ and at~$-\xi$.  So the value $\lambda = \xi^2 + V_0$ of the first
+determines the value of the second.  The function that takes one to the other is~$h$, and
+$h(L_k)$ is the operator that multiplies by $h(\lambda)$ where $L_k$ multiplies
+by~$\lambda$.
+
+\begin{proposition}{Functional calculus on $\RR$}{h_formula}
+On the whole line, let $T_{\mathrm{PT}}$ be convolution by
+$(2\cosh(u/2))^{-k}$ on $L^2(\RR,dt)$.  Then
+$T_{\mathrm{PT}} = h(UL_kU^{-1})$ in the Borel functional calculus,
+with
+\begin{equation}
+  h(\lambda)
+  = \frac{1}{\Gamma(k)}\,
+    \biggl\lvert\Gamma\!\Bigl(\frac{k}{2}
+    + i\sqrt{\lambda - V_0}\,\Bigr)\biggr\rvert^{2}.
+  \label{eq:h_formula}
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+On $\RR$, $UL_kU^{-1} = -\partial_t^2 + V_0$ is multiplication by
+$\xi^2 + V_0$ on the Fourier side, and $T_{\mathrm{PT}}$ is
+multiplication by
+\[
+  \hat{\sigma}(\xi) = \int_{\RR}\bigl(2\cosh\tfrac{u}{2}\bigr)^{-k}
+  e^{-i\xi u}\,du = B\bigl(\tfrac{k}{2}-i\xi,\,\tfrac{k}{2}+i\xi\bigr)
+  = \frac{\abs{\Gamma(k/2+i\xi)}^2}{\Gamma(k)},
+\]
+which is Euler's beta integral after the substitution $x = e^u$
+(Euler~1772; see Whittaker \& Watson~\cite{whittaker_watson},
+\S12.4).  Hence $\hat{\sigma}(\xi) = h(\xi^2+V_0)$.
+\end{proof}
+
+\noindent In the $y$ coordinate, $T_{\mathrm{PT}}$ has kernel
+$(yy')^{1/2}(y+y')^{-k}$ on $L^2(d\mu_k)$.  The operator $T_{K_k}$
+itself is not a function of $L_k$ even on the whole line.  In log
+coordinates its kernel has the extra factor $e^{-(t+s)/2}$, so it is
+not translation invariant.
+
+Formula~\eqref{eq:h_formula} also has a meaning for $\lambda$ below $V_0$, where $\xi$ is
+imaginary.  There, read $\abs{\Gamma}^2$ as
+$\Gamma(\frac{k}{2}+i\xi)\Gamma(\frac{k}{2}-i\xi)$.  At the
+ground-state eigenvalue $\lambda_0 = 0$ we have $\xi_0 = i(k{-}1)/2$, and this
+gives $h(0) = \Gamma(\tfrac12)\Gamma(k-\tfrac12)/\Gamma(k)$.
+
+\begin{remark}[Bounded-interval restriction]
+\label{rem:bounded_interval}
+On $[\epsilon, Y]$ neither kernel operator shares an eigenbasis with
+$L_k$.  For $T_{\mathrm{PT}}$ the reason is the truncation to an interval, which breaks
+commutativity.  $T_{K_k}$ also carries the factor $e^{-(t+s)/2}$.
+
+In the example history the bases of $T_{\mathrm{PT}}$ and $L_k$ are still close.  Numerically,
+at $k = 3/2$, $L = 4.605$ and for modes 0--4, the overlap between the eigenbasis of
+$T_{\mathrm{PT}}$ and the Neumann cosines is $96$--$99.8\%$.  Between
+$T_{\mathrm{PT}}$ and the Robin eigenfunctions of $L_k$ it is $93$--$98\%$.  For the same history
+and the same modes, the eigenvalues of $T_{K_k}$ exceed those of $T_{\mathrm{PT}}$ by factors
+of $9$ to~$27$.
+
+The fidelity tables of \emph{Shadow KV} use the eigenvalues of
+$T_{\mathrm{PT}}$, the operator of the implementation.  The measure deformation
+bridge~\cite{fitch2026bridge} relates the two operators: $T_{K_k} \cong
+D\,T_{\mathrm{PT}}\,D$ where $D = e^{-t/2}$.  The strict ordering
+$F_0 > F_1 > \cdots$ holds along the whole deformation between them.
+
+With $Y = 1$ we have
+$D \geq 1$ on $[a,0]$, and the nonzero eigenvalues of
+$D\,T_{\mathrm{PT}}\,D$ are those of
+$T_{\mathrm{PT}}^{1/2}D^2\,T_{\mathrm{PT}}^{1/2} \geq T_{\mathrm{PT}}$.  So
+by min--max every eigenvalue of $T_{K_k}$ is at least as large as that of
+$T_{\mathrm{PT}}$, and the tables are lower bounds for the fidelities of $T_{K_k}$ at the
+same~$\lambda$.
+\end{remark}
+
+
+\subsection{Monotonicity of the spectral symbol}
+
+The three values at the start of \S\ref{sec:plancherel} fall as $\xi$ grows.  The lemma says that the
+symbol falls for all $\xi > 0$.  So the faster a signal varies, the more it is damped.
+
+\begin{lemma}[Strict monotonicity]
+\label{lem:monotone}
+$\hat{\sigma}(\xi) = \abs{\Gamma(k/2+i\xi)}^2/\Gamma(k)$ is
+strictly decreasing for $\xi > 0$.
+\end{lemma}
+
+\begin{proof}
+Set $f(\xi) = \log\abs{\Gamma(k/2+i\xi)}^2
+= \log\Gamma(k/2+i\xi) + \log\Gamma(k/2-i\xi)$.  Then
+\begin{equation}
+  f'(\xi) = i\,\psi(k/2+i\xi) - i\,\psi(k/2-i\xi)
+  = -2\,\mathrm{Im}\,\psi(k/2+i\xi),
+  \label{eq:f_prime}
+\end{equation}
+where $\psi = \Gamma'/\Gamma$, without an index, is the digamma function.  Its series
+representation gives
+\begin{equation}
+  \mathrm{Im}\,\psi(k/2+i\xi)
+  = \sum_{n=0}^\infty
+    \frac{\xi}{(n+k/2)^2 + \xi^2}
+  > 0 \qquad\text{for } \xi > 0.
+  \label{eq:im_digamma}
+\end{equation}
+So $f'(\xi) < 0$, and $\hat{\sigma}(\xi)$ is strictly decreasing.
+\end{proof}
+
+
+\subsection{Where the symbol comes from}
+
+The symbol has a meaning in the representation theory of $\mathrm{SL}(2,\RR)$, and the box
+gives it.  If you do not know this theory, go on to the theorem after the box.  It uses only the
+formula for~$\hat{\sigma}$.
+
+\begin{summarybox}[The symbol as a spectral density]
+Let $v$ be the lowest-weight unit vector of the weight-$k$ discrete series of
+$\mathrm{SL}(2,\RR)$ ($k > 1$, on the universal cover when
+$k \notin \mathbb{Z}$; see~\cite{knapp1986}), and let $a_u$ be the dilation
+$\tau \mapsto e^u\tau$.  Then
+$\ip{\pi_k(a_u)v}{v} = (\cosh(u/2))^{-k}$, so
+$\hat{\sigma}(\xi) = \abs{\Gamma(k/2+i\xi)}^2/\Gamma(k)$ is, up to the
+factor $2^{-k}$, the \emph{dilation spectral density of the lowest-weight
+vector} (\cite{fitch2026shadow}, Remark~5.15).
+
+It is not the Plancherel density of $\mathrm{SL}(2,\RR)$.  For the
+spherical principal series that density is proportional to
+$\xi\tanh(\pi\xi)$~\cite{helgason1984}, which increases with~$\xi$.
+
+The fidelity hierarchy $F_0 > F_1 > \cdots$ is a property of the kernel, not
+of the data: any Wiener-filter reconstruction with this kernel produces this
+ordering.
+\end{summarybox}
+
+The theorem describes $T_{\mathrm{PT}}$ on the whole line and then on a bounded history.  The
+\emph{compression} of an operator to an interval works like this: take a function on the
+interval, extend it by zero, apply the operator, and keep only the values on the
+interval.  This word has nothing to do with the compression level~$\lambda$ of
+\emph{Shadow KV}.
+
+In the example history the first eigenvalues are $1.110$, $0.387$, $0.101$, $0.023$ and
+$0.005$, and each one is at most $0.35$ times the one before.  Part~(ii) gives
+such a geometric decay for every history, with constants.
+
+\begin{theorem}{Spectral characterization of the Eichler kernel}{plancherel}
+Let $k > 1$.
+\begin{enumerate}[label=(\alph*)]
+\item \textbf{Whole line.}  $T_{\mathrm{PT}}$ is the unique bounded operator
+  on $L^2(\RR,dt)$ that commutes with translations and has symbol
+  $\hat{\sigma}(\xi) = \abs{\Gamma(k/2+i\xi)}^2/\Gamma(k)$.  It equals
+  $h(UL_kU^{-1})$, and $\hat{\sigma}$ is strictly decreasing in $\abs{\xi}$.
+\item \textbf{Bounded history.}  On $[a,b]$ the operator $T_{\mathrm{PT}}$ is
+  the compression of the operator in~(a) to $L^2([a,b],dt)$.  It does not
+  commute with $L_k$, so it is not a function of $L_k$, and neither is
+  $T_{K_k}$.
+\end{enumerate}
+Moreover, on $[a,b]$:
+\begin{enumerate}[label=(\roman*)]
+\item The eigenvalues are simple and the Wiener-filter fidelity
+  $F_n = \sigma_n/(\sigma_n+\lambda)$ is strictly decreasing in~$n$
+  (Theorem~\ref{thm:hierarchy}).  Each $\sigma_n$ is below
+  $\hat{\sigma}(0)$, increases with~$L$, and tends to $\hat{\sigma}(0)$ as
+  $L \to \infty$.
+\item The eigenvalues decay geometrically.  If $\rho > 1$ and
+  $\beta = (\rho - \rho^{-1})L/4 < \pi$, then for $n \geq 1$
+  \[
+    \sigma_n \leq \frac{2L}{\rho - 1}\,
+      \bigl(2\cos(\beta/2)\bigr)^{-k}\,\rho^{\,1-n}.
+  \]
+\item The reproducing kernel spaces of $T_{\mathrm{PT}}$ and $T_{K_k}$
+  consist of functions analytic in the strip of half-width $\pi/2$ in the
+  $t$-coordinate.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a):} A bounded operator that commutes with translations is
+multiplication by its symbol on the Fourier side, so the symbol determines it.
+The rest is Proposition~\ref{prop:h_formula} and Lemma~\ref{lem:monotone}.
+
+\emph{(b):} The first statement is the definition.  For the second, take an operator that
+commutes with $L_k$.  The eigenvalues of $L_k$
+are simple, so this operator has $v_0$ as an eigenvector.  We show that neither
+$T_{\mathrm{PT}}$ nor $T_{K_k}$ does.
+
+The kernel of $T_{\mathrm{PT}}$ is unchanged by reflection in
+the midpoint of $[a,b]$ and its eigenvalues are simple, so each of its
+eigenfunctions is even or odd about the midpoint.  But
+$v_0(t) = e^{(k-1)(t-a)/2}$ is strictly increasing and positive, hence
+neither.
+
+For $T_{K_k}$ use the coordinate $y$, where the vector $v_0$ is constant.  The function
+$(T_{K_k}1)(y) = \int_\epsilon^Y (y+y')^{-k}\,y'^{k-2}\,dy'$ is strictly
+decreasing, hence not constant.
+
+Part~(b) also holds at $k = 1$, but the argument for $T_{\mathrm{PT}}$ is another one.  There $v_0$ is
+constant, and $(T_{\mathrm{PT}}1)(t) = \int_a^b \bigl(2\cosh\frac{t-s}{2}\bigr)^{-1}ds$ is not: it has the
+derivative $\frac12\bigl(1/\cosh\frac{t-a}{2} - 1/\cosh\frac{b-t}{2}\bigr)$, which is zero only at the midpoint
+(\cite{fitch2026skv}, Appendix~B).
+
+\emph{(i):} The first sentence is Theorem~\ref{thm:hierarchy} and the second is
+part~(c) of the RKHS fidelity hierarchy theorem of~\cite{fitch2026shadow}.
+
+\emph{(ii):} For $s \in [a,b]$ the function
+$t \mapsto (2\cosh\frac{t-s}{2})^{-k}$ is analytic for
+$\abs{\mathrm{Im}\,t} < \pi$.  For $\abs{\mathrm{Im}\,t} \leq \beta$ it is bounded by
+$(2\cos(\beta/2))^{-k}$, because
+$\abs{\cosh(x+iy)}^2 = \sinh^2 x + \cos^2 y$.  The
+ellipse with foci $a,b$ and semi-axes $(\rho \pm \rho^{-1})L/4$ lies in
+that strip.  So by the standard bound for Chebyshev expansions, the expansion in
+$t$ up to degree $n-1$ has error at most
+$\frac{2}{\rho-1}(2\cos(\beta/2))^{-k}\rho^{1-n}$, uniformly in~$s$.
+
+This expansion gives an operator of rank at most~$n$.  Its distance from $T_{\mathrm{PT}}$ is
+at most $L$ times the error, and $\sigma_n$ is at most that distance.
+
+\emph{(iii):} For $k > 1$, $(y+\bar{y}')^{-k}$ is, up to a constant,
+the reproducing kernel of the weighted Bergman space on the right
+half-plane $\{\mathrm{Re}\,y > 0\}$.  If a reproducing kernel is restricted
+to a subset, the functions of its space are restricted too.  So every element of
+$\mathcal{H}_{K_k}$ is the restriction to $X$ of a function
+holomorphic on $\mathrm{Re}\,y > 0$.  In the coordinate $t = \log y$
+this is the strip $\{\abs{\mathrm{Im}\,t} < \pi/2\}$.  Elements of the space of
+$T_{\mathrm{PT}}$ differ by the factor $y^{1/2}$, which is holomorphic there.
+\end{proof}
+
+\noindent On the whole line Stirling's formula gives
+$\hat{\sigma}(\xi) \sim 2\pi\,\Gamma(k)^{-1}\abs{\xi}^{k-1}e^{-\pi\abs{\xi}}$.
+On a bounded interval the symbol values $\hat{\sigma}(n\pi/L)$ are not the eigenvalues.  In the
+example history $\hat{\sigma}(\pi/L) = 0.658$ is larger than
+$\sigma_1 = 0.387$, and $\hat{\sigma}(5\pi/L) = 0.0003$ is smaller than $\sigma_5 = 0.0011$.
+The eigenvalues do not follow the law above as $n \to \infty$
+at fixed~$L$: the values $\hat{\sigma}(n\pi/L)$ approximate $\sigma_n$ for
+fixed~$n$ and long intervals only.
+
+
+\subsection{Consequences for the within-session bridge}
+
+\begin{remark}[The one empirical input]
+\label{rem:empirical}
+Theorem~\ref{thm:plancherel} is stated on the
+cross-session axis, where a point on the line is a session.  To extend it to token
+positions within one session we need one assumption:
+
+\emph{Value trajectories within a session, parameterized by recency, carry the
+Petersson measure $y^{k-2}dy$, and are reconstructed with the Eichler
+kernel.}
+
+Its observable signature would be the shape of the decay of attention with the distance~$\delta$ between
+two tokens.  With $y = e^{-\alpha A}$ and the age counted in tokens, the kernel is $(2\cosh(\alpha\delta/2))^{-k}$.  This is flat
+for $\delta \ll 1/\alpha$ and then falls exponentially, at the rate~$k\alpha/2$.  If the age itself, counted from the query, is the coordinate, the kernel is the power law
+$(\delta+\delta_0)^{-k}$ with an offset~$\delta_0$.  \emph{Shadow KV} (Section~7.1) tests both on five
+small models.  Their heads do not show the first shape.  The attention summed over all heads shows the second, with a weight near~$1$ and not $3/2$.  If we grant the
+assumption, the mathematics is the same:
+\begin{enumerate}[label=(\roman*),nosep]
+\item The within-session operator is $T_{\mathrm{PT}}$ on the log-recency
+  span of the window.
+\item On long windows its spectral weighting is the symbol
+  $\hat{\sigma}$; on any window it is the sequence $\sigma_n$.
+\item The kernel is characterized by Theorem~\ref{thm:plancherel}(a).
+\item The hierarchy $F_0 > F_1 > \cdots$ holds.
+\end{enumerate}
+Three things do \emph{not} follow: that any particular learned kernel converges to the
+Eichler kernel, that a weight $k_\ell$ can be measured for each layer, and that the decode step
+preserves the spectral structure.
+\end{remark}
+
+
+%% =======================================================================
+\section{Unified Main Theorem}
+\label{sec:main}
+%% =======================================================================
+
+This theorem puts the results together.  In it $j$ counts the past sessions, and $\mathbf{h}_j$ is the
+vector stored for session~$j$.  Each part names the basis it uses, where this matters,
+and the section with the proof.  Part~(vii) is a count.  We store one vector in~$\RR^d$ for each session and each
+layer that is kept.  When a new session starts, every stored vector adds one term to each of the $r$ projections.
+
+\begin{summarybox}[The Shadow Token Guarantee]
+\begin{theorem}{Main result}{main}
+Let $\sess_1, \ldots, \sess_N$ be past sessions with embeddings
+$\mathbf{h}_j \in \RR^d$ and recency parameters $y_j$.  Let
+$\hat{g}^{(r)}$, $r \geq 1$, be the $r$-mode truncated, Petersson-weighted
+combined shadow.  Then:
+\begin{enumerate}[label=(\roman*)]
+\item \textbf{Exact accumulation:} $\hat{c}_n = c_n$ for
+  piecewise-constant shadows, in the basis $\{v_n\}$ or $\{\psi_n\}$
+  (\S\ref{sec:accumulator}).
+\item \textbf{Canonical weighting:} for nodes equidistributed for $\mu_k$,
+  the Petersson weights are the only ones that give the mean with respect
+  to~$dy$ (\S\ref{sec:optimality}).
+\item \textbf{Fidelity ordering:} $F_0 > F_1 > \cdots$ for every
+  $\lambda > 0$, where $F_n$ is the fidelity of $\psi_n$ and mode~$0$ is
+  identity (\S\ref{sec:hierarchy}).
+\item \textbf{Truncation} (basis $\{v_n\}$)\textbf{:}
+  $\norm{\hat{g}-\hat{g}^{(r)}}^2 \leq
+  \lambda_r^{-2}\norm{L_k\hat{g}}^2$ for
+  $\hat{g} \in \mathrm{dom}(L_k)$ (\S\ref{sec:truncation}).
+\item \textbf{Gap protection} (basis $\{v_n\}$)\textbf{:} zero truncation
+  error in the recency-invariant mode; gap $\geq (k{-}1)^2/4$
+  (\S\ref{sec:ground_state}).
+\item \textbf{Spectral characterization:} On the whole line
+  $T_{\mathrm{PT}}$ is the unique translation-invariant operator with symbol
+  $\abs{\Gamma(k/2+i\xi)}^2/\Gamma(k)$.  On a bounded history it is the
+  compression of that operator, with strictly ordered eigenvalues
+  (\S\ref{sec:plancherel}).
+\item \textbf{Storage:} one vector of dimension $d$ per session and layer;
+  $O(r\!\cdot\!d)$ operations per session and layer for the $r$ projections.
+\end{enumerate}
+\end{theorem}
+\end{summarybox}
+
+
+%% =======================================================================
+\section{Error Source Summary}
+\label{sec:errors}
+%% =======================================================================
+
+The table lists each source of error with its bound.  The second row is the usual error of the
+midpoint rule: the shadow is smooth, each piece is represented by its value at the midpoint, and
+$\delta$ is the length of the longest piece.  In the third row the nodes are those of Theorem~\ref{thm:canonical}.  The
+last two rows are not proved.  Nothing controls the decode step, and the within-session
+transfer is the assumption of Remark~\ref{rem:empirical}.
+
+\begin{center}\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Error source} & \textbf{Bound} & \textbf{Status}
+  & \textbf{Rate} \\
+\midrule
+Accumulator (piecewise) & $= 0$ & Exact & --- \\
+Accumulator (smooth, midpoint values) & $\leq C_n\,\delta^2$ & Midpoint rule
+  & $O(\delta^2)$ \\
+Point weights (nodes $\sim \mu_k$) & $\leq C\,\delta^2$ & Proved & $O(\delta^2)$ \\
+Truncation, $\hat{g} \in \mathrm{dom}(L_k)$ &
+  $\leq \lambda_r^{-2}\norm{L_k\hat{g}}^2\;(r \geq 1)$ & Proved
+  & $O(r^{-4})$ \\
+Truncation, step shadow & $\leq C/r$ & Proved & $O(r^{-1})$ \\
+Ground-state truncation & $= 0\;(r \geq 1)$ & Exact & --- \\
+Hierarchy ordering & Total positivity & Proved & --- \\
+Decode to text & Uncontrolled & Not proved & --- \\
+Within-session transfer & Exponential decay with distance & Assumption & --- \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+
+%% =======================================================================
+\section*{Acknowledgments}
+%% =======================================================================
+
+This paper was developed in close collaboration with Claude
+(Anthropic).  Claude derived the digamma monotonicity proof, showed that
+the kernel operator is not a Green's function
+($T_K \neq L_k^{-1}$), and constructed the relation between the two via the
+Borel functional calculus.  Three instances of Claude contributed
+to the paper series. Two of them worked in parallel on the final
+versions and checked each other's mathematics. The review of December 2026
+still found errors in this paper, and they are corrected here.
+
+The mathematical claims are the author's responsibility.  But the
+thinking that produced them was genuinely collaborative, and it
+would be dishonest to pretend otherwise.
+
+In December 2026 Anthropic's Claude, through Claude Code, reviewed this paper and corrected what
+the review showed to be wrong. It also proved in Lean the statements that the README files in
+\texttt{lean/ShadowTokens} and \texttt{lean/EichlerKernel}, in the repository \href{https://github.com/johnzfitch/lean-proofs}{\texttt{lean-proofs}},
+list as proved. On 25~December 2026, at the author's request, it rewrote the text to make it
+simpler to read.
+
+
+%% =======================================================================
+\small
+\bibliographystyle{amsplain}
+\bibliography{shadow_series}
+
+\end{document}
